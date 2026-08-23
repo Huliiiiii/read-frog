@@ -2,13 +2,15 @@ import { IconFileTextAi } from "@tabler/icons-react"
 import { useQuery } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import { match } from "ts-pattern"
+import { browser } from "#imports"
 import { MarkdownRenderer } from "@/components/markdown-renderer"
 import { Button } from "@/components/ui/base-ui/button"
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/base-ui/empty"
 import { Spinner } from "@/components/ui/base-ui/spinner"
 import { configFieldsAtomMap } from "@/utils/atoms/config"
 import { i18n } from "@/utils/i18n"
-import { videoSummaryQueryKey } from "@/utils/subtitles/video-summary"
+import { sendMessage } from "@/utils/message"
+import { canGenerateVideoSummary, videoSummaryQueryKey } from "@/utils/subtitles/video-summary"
 import { useSubtitlesUI } from "../../subtitles-ui-context"
 
 function StatusCard({
@@ -36,8 +38,19 @@ export function SummarySection() {
   const language = useAtomValue(configFieldsAtomMap.language)
   const videoSubtitles = useAtomValue(configFieldsAtomMap.videoSubtitles)
 
+  // Owned here rather than by the menu entry: the transcript tab needs no
+  // model, so an unusable provider must not keep the panel shut.
+  const provider = useQuery({
+    queryKey: ["subtitles", "summary-provider", videoSubtitles.providerId],
+    queryFn: canGenerateVideoSummary,
+    retry: false,
+    staleTime: Infinity,
+    meta: { suppressToast: true },
+  })
+
   const query = useQuery({
     queryKey: videoSummaryQueryKey(language.targetCode, videoSubtitles.providerId),
+    enabled: provider.data === true,
     queryFn: async () => {
       const summary = await generateVideoSummary()
       if (!summary) {
@@ -49,6 +62,26 @@ export function SummarySection() {
     staleTime: Infinity,
     meta: { suppressToast: true },
   })
+
+  if (provider.data === false) {
+    return (
+      <StatusCard icon={<IconFileTextAi />} title={i18n.t("subtitles.sidebar.summary.needsModel")}>
+        <Button
+          type="button"
+          variant="brand"
+          size="sm"
+          onClick={() =>
+            void sendMessage("openPage", {
+              url: browser.runtime.getURL("/options.html#/api-providers"),
+              active: true,
+            })
+          }
+        >
+          {i18n.t("subtitles.sidebar.summary.openSettings")}
+        </Button>
+      </StatusCard>
+    )
+  }
 
   return match(query)
     .with({ status: "pending" }, () => (

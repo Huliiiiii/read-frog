@@ -42,6 +42,10 @@ export default defineBackground({
   main: () => {
     logger.info("Hello background!", { id: browser.runtime.id })
 
+    if (import.meta.env.BROWSER === "firefox") {
+      browser.runtime.onStartup.addListener(() => {})
+    }
+
     browser.runtime.onInstalled.addListener(async (details) => {
       await ensureInitializedConfig()
 

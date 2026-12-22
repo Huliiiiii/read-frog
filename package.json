@@ -91,7 +91,7 @@
     "@wxt-dev/i18n": "^0.2.7",
     "ai": "^7.0.66",
     "ai-sdk-ollama": "^4.1.0",
-    "better-auth": "^1.6.30",
+    "better-auth": "^1.7.16",
     "case-anything": "^3.1.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
